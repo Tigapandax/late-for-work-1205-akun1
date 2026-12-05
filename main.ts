@@ -17,12 +17,21 @@
 //    (shoes, breakfast), it is one tight line, and it avoids the dead-battery,
 //    traffic-jam, and oversleeping cliches entirely. The punch lands in the
 //    final words: "as her lawyer".
+//
+// Revision (re-judged against the criteria): "to renegotiate breakfast" was
+// abstract — a judge hears a negotiation without knowing what was demanded.
+// Reworded to "demanding a second breakfast": the concrete demand makes the
+// morning standoff instantly picturable and sayable straight-faced at the
+// office door, while "another cat" tightens the escalation before the
+// "as her lawyer" punch. The validator now enforces the winning structure
+// (shoes + breakfast anchors, a second-cat escalation, lawyer punch at the
+// end) so the entry cannot silently drift back to a vaguer excuse.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ENTRY =
-  "Sorry I'm late — my cat sat on my shoes to renegotiate breakfast, and she brought a second cat as her lawyer.";
+  "Sorry I'm late — my cat sat on my shoes demanding a second breakfast, and she brought another cat as her lawyer.";
 
 const GATE_MAX = 120;
 
@@ -41,9 +50,16 @@ function validate(text: string): void {
   if (!/\blate\b/i.test(text)) {
     throw new Error("anchor: excuse must name the lateness");
   }
-  const concrete = ["shoes", "breakfast", "cat", "door", "alarm", "keys"];
-  if (!concrete.some((w) => new RegExp(`\\b${w}\\b`, "i").test(text))) {
-    throw new Error("anchor: needs one concrete morning detail");
+  for (const w of ["shoes", "breakfast"]) {
+    if (!new RegExp(`\\b${w}\\b`, "i").test(text)) {
+      throw new Error(`anchor: needs the concrete morning detail "${w}"`);
+    }
+  }
+  if (!/\b(second|another)\s+cat\b/i.test(text)) {
+    throw new Error("twist: needs the second-cat escalation");
+  }
+  if (!/\bas her lawyer\.$/i.test(text)) {
+    throw new Error("twist: the lawyer punch must land in the final words");
   }
   const cliches = ["battery", "traffic", "overslept", "oversleep", "snooze"];
   if (cliches.some((w) => new RegExp(`\\b${w}\\b`, "i").test(text))) {
@@ -66,6 +82,14 @@ function selfTests(): void {
   expectInvalid("missing lateness anchor", "My cat sat on my shoes at breakfast.");
   expectInvalid("two lines", "Sorry I'm late.\nMy cat did it.");
   expectInvalid("traffic cliche", "Sorry I'm late, the traffic was terrible.");
+  expectInvalid(
+    "no escalation",
+    "Sorry I'm late — my cat sat on my shoes at breakfast.",
+  );
+  expectInvalid(
+    "punch not last",
+    "Sorry I'm late — my cat brought another cat as her lawyer to my shoes at breakfast.",
+  );
 }
 
 function main(): void {
